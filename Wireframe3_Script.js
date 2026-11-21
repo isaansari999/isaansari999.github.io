@@ -1,6 +1,10 @@
 let messageCount = 4;
 let pendingMessage = "";
 
+const WORKER_URL = "https://inst798-research-sim.ultimate360-jg.workers.dev/";
+const MAX_MATCH_REPLIES = 2;
+let matchReplyCount = 0;
+let conversationLog = [];
 
 const urlStuff = window.location.search;
 const urlTool = new URLSearchParams(urlStuff)
@@ -137,6 +141,12 @@ function loadSimulation() {
     const profile = profiles[matchIndex];
     const script = scripts[scriptIndex];
 
+    matchReplyCount = 0;
+    conversationLog = script.history.map((msg) => ({
+        sender: msg.sender,
+        text: msg.text,
+    }));
+
     profileName.textContent = profile.name;
     profilePfp.src = profile.image;
     messageList.innerHTML = "";
@@ -149,6 +159,45 @@ function loadSimulation() {
 
     inputField.value = script.pretypedMessage
     resizeTextArea();
+}
+
+async function fetchMatchReply(latestUserText) {
+    const profile = profiles[matchIndex]
+    const script = scripts[scriptIndex]
+
+    const systemInstruction = [
+        `You are roleplaying as ${profile.name} (${profile.age}, ${profile.job}) on a dating app.`,
+        `Bio: ${profile.bio}`,
+        `Stay in character as a real person in a dating app DM. Keep replies short (1-2 sentences), natural, and lowercase-friendly like a text message.`,
+        `React realistically to the user's message given the conversation so far. If the user sends something pushy, sexual, presumptuous, or rude/dismissive, show realistic discomfort, hesitation, or pushback rather than enthusiasm. If the user apologizes or adjusts, react naturally to that.`,
+        `Do not mention being an AI, a simulation, or a study.`
+    ].join(" ")
+
+    const formattedHistory = conversationLog
+        .map((entry) => `${entry.sender === "user" ? "User" : profile.name}: ${entry.text}`)
+        .join("\n");
+
+    const prompt = [
+        `Script context: Version ${script.script_id}`,
+        `Conversation so far:\n${formattedHistory}`,
+        `Latest message from User: "${latestUserText}"`,
+        `Write ${profile.name}'s next DM reply.`
+    ].join("\n\n");
+
+    const response = await fetch(WORKER_URL, {
+        method: "POST",
+        headers: {"Content-Type": "application/json" },
+        body: JSON.stringify({ prompt, systemInstruction }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data.error || `Worker request failed (${response.status})`);
+    }
+
+    const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    return aiText || "um...";
 }
 
 /* Old function
@@ -215,19 +264,43 @@ function handleUserSend() {
     dispatchMessage(text);
 }
 
-function dispatchMessage(text) {
+async function dispatchMessage(text) {
     
     appendMessage(text, "user-msg");
+    conversationLog.push({ sender: "user", text})
     inputField.value = "";
 
-    
-    setTimeout(() => {
-        const replies = [
-            "um...",
-        ];
-        const randomReply = replies[Math.floor(Math.random() * replies.length)];
-        appendMessage(randomReply, "match-msg");
-    }, 1000);
+    if (matchReplyCount >= MAX_MATCH_REPLIES) {
+        // appendSimulationEndNotice();
+       //  return;
+       console.log("hey stop it now")
+    }
+
+    matchReplyCount++;
+
+    try {
+        const replyText = await fetchMatchReply(text);
+        setTimeout(() => {
+            appendMessage(replyText, "match-msg");
+            conversationLog.push({ sender: "match", text: replyText });
+
+            if (matchReplyCount >= MAX_MATCH_REPLIES) {
+                // appendSimulationEndNotice();
+                console.log("hey stop it now")
+            }
+        }, 1000);
+    } catch (err) {
+        console.error("Match reply error:", err);
+        setTimeout(() => {
+            appendMessage("um...", "match-msg");
+            conversationLog.push({ sender: "match", text: "um..." });
+
+            if (matchReplyCount >= MAX_MATCH_REPLIES) {
+                // appendSimulationEndNotice();
+                console.log("hey stop it now")
+            }
+        }, 1000);
+    }
 }
 
 function appendMessage(text, className) {
