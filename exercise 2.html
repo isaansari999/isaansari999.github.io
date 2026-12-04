@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exercise 2</title>
+</head>
+<body>
+    <!DOCTYPE html>
+<html>
+<style>
+.controls {
+    margin-bottom: 12px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+#container {
+  width: 400px;
+  height: 400px;
+  position: relative;
+  background: yellow;
+}
+#animate {
+  width: 50px;
+  height: 50px;
+  position: absolute;
+  background-color: red;
+}
+</style>
+<body>
+<div class="controls">
+	<button id="startBtn" type="button">Start</button>
+    <button id="pauseBtn" type="button">Pause</button>
+    <button id="resetBtn" type="button">Reset</button>
+    <label for="speedSlider">
+     Speed: <span id="speedValue">1.0</span>
+    </label>
+    <input id="speedSlider" type="range" min="0.2" max="4" step="0.2" value="1">
+    <span>Click <a href="exercise 1.html">here</a> for exercise 1.</span>
+</div>
+
+
+<div id ="container">
+  <div id ="animate"></div>
+</div>
+
+<script>
+const container = document.getElementById("container");
+const elem = document.getElementById("animate");
+const startBtn = document.getElementById("startBtn");
+const resetBtn = document.getElementById("resetBtn");
+const pauseBtn = document.getElementById("pauseBtn");
+const speedSlider = document.getElementById("speedSlider");
+const speedValue = document.getElementById("speedValue");
+
+const containerWidth = container.clientWidth;
+const containerHeight = container.clientHeight;
+const boxWidth = elem.offsetWidth;
+const boxHeight = elem.offsetHeight;
+const maxX = containerWidth - boxWidth;   
+const maxY = containerHeight - boxHeight;
+
+const colors = ["red", "blue", "green", "purple", "orange", "teal"];
+let colorIndex = 0;
+
+let x = 0;
+let y = 0;
+let vx = 2.2;
+let vy = 1.6;
+let rafId = null;
+let isRunning = false;
+
+function renderPosition() {
+    elem.style.left = x + "px";
+    elem.style.top = y + "px";
+  }
+
+function changeColorOnBounce() {
+    colorIndex = (colorIndex + 1) % colors.length;
+    elem.style.backgroundColor = colors[colorIndex];
+  }
+
+function getSpeedMultiplier() {
+    return parseFloat(speedSlider.value);
+  }
+
+  function step() {
+    if (!isRunning) return;
+
+    const speed = getSpeedMultiplier();
+    x += vx * speed;
+    y += vy * speed;
+
+    let bounced = false;
+
+    if (x <= 0) {
+      x = 0;
+      vx = Math.abs(vx);
+      bounced = true;
+    } else if (x >= maxX) {
+      x = maxX;
+      vx = -Math.abs(vx);
+      bounced = true;
+    }
+
+    if (y <= 0) {
+      y = 0;
+      vy = Math.abs(vy);
+      bounced = true;
+    } else if (y >= maxY) {
+      y = maxY;
+      vy = -Math.abs(vy);
+      bounced = true;
+    }
+
+    if (bounced) {
+      changeColorOnBounce();
+    }
+
+    renderPosition();
+    rafId = requestAnimationFrame(step);
+  }
+
+  function startAnimation() {
+    if (isRunning) return;
+    isRunning = true;
+    rafId = requestAnimationFrame(step);
+  }
+
+  function pauseAnimation() {
+    isRunning = false;
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
+  function resetAnimation() {
+    pauseAnimation();
+    x = 0;
+    y = 0;
+    vx = 2.2;
+    vy = 1.6;
+    colorIndex = 0;
+    elem.style.backgroundColor = colors[0];
+    renderPosition();
+  }
+
+  speedSlider.addEventListener("input", () => {
+    speedValue.textContent = parseFloat(speedSlider.value).toFixed(1);
+  });
+
+  startBtn.addEventListener("click", startAnimation);
+  pauseBtn.addEventListener("click", pauseAnimation);
+  resetBtn.addEventListener("click", resetAnimation);
+
+  renderPosition();
+</script>
+
+</body>
+</html>
+
+</body>
+</html>
