@@ -171,7 +171,7 @@ async function fetchMatchReply(latestUserText) {
         `Stay in character as a real person in a dating app DM. Keep replies short (1-2 sentences), natural, and lowercase-friendly like a text message.`,
         `React realistically to the user's message given the conversation so far. If the user sends something pushy, sexual, presumptuous, or rude/dismissive, show realistic discomfort, hesitation, or pushback rather than enthusiasm. If the user apologizes or adjusts, react naturally to that.`,
         `Do not mention being an AI, a simulation, or a study.`,
-        `Respond in whatever language the user's most recent message was in. Do NOT automatically respond in English, always match the most recent user message's language`
+        `DO NOT Automatically respond in English. Always match the most recent user message's language to respond in. Users may change between English and another language dynamically throughout the chat, always reply in whatever the most recent user message's language.`
     ].join(" ")
 
     const formattedHistory = conversationLog
